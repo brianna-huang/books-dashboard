@@ -68,7 +68,7 @@ def _same_author(ours, theirs):
 
 
 def _normalize(text):
-    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    return re.sub(r"[\W_]+", " ", (text or "").lower()).strip()
 
 
 def get_cover_url(title, author):
