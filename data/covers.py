@@ -56,7 +56,7 @@ def _search_google_books(query):
     return None, last_error
 
 
-MAX_COVER_SCORE = 10
+MAX_COVER_SCORE = 13
 
 
 def _same_author(ours, theirs):
@@ -118,7 +118,7 @@ def get_cover_url(title, author):
             # "Title: Subtitle" counts as a near match so graphic novels and
             # special editions can't beat an exact title.
             full_title = (info.get("title") or "").split("(")[0]
-            title_score = 3 if _normalize(full_title) in wanted_titles else 2 * (
+            title_score = 6 if _normalize(full_title) in wanted_titles else 3 * (
                 _normalize(full_title.split(":")[0]) in wanted_titles
             )
             has_isbn = any(i.get("type", "").startswith("ISBN") for i in info.get("industryIdentifiers", []))
