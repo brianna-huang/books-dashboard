@@ -3,6 +3,9 @@ from dotenv import load_dotenv
 
 load_dotenv()  # reads variables from a .env file in the same directory and loads them into os.environ
 
+# Name shown at the top of the dashboard and in the browser tab.
+APP_TITLE = os.environ.get("APP_TITLE", "The Shared Shelf")
+
 NOTION_TOKEN = os.environ.get("NOTION_TOKEN", "PASTE_YOUR_TOKEN_HERE")
 DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "PASTE_YOUR_DATABASE_ID_HERE")
 
