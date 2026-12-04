@@ -71,6 +71,9 @@ def show_book_reviews(title_key):
 
 def render_book_row(books, section, caption_lines=None):
     """Render books as a row of covers; clicking a title opens its reviews popup."""
+    books = books.dropna(subset=["title"])
+    if books.empty:
+        return
     cols = st.columns(len(books))
     for i, (col, (_, row)) in enumerate(zip(cols, books.iterrows())):
         with col:
