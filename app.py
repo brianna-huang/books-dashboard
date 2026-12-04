@@ -160,8 +160,7 @@ with books_tab:
             lambda row: [
                 f"⭐ {row['avg_rating']:.1f}"
                 if selected_reviewer != "Everyone"
-                else f"⭐ {row['avg_rating']:.1f} "
-                f"({int(row['num_ratings'])} rating{'s' if row['num_ratings'] != 1 else ''})"
+                else f"⭐ {row['avg_rating']:.1f} ({int(row['num_ratings'])})"
             ],
         )
 
