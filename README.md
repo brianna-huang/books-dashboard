@@ -9,19 +9,19 @@ distribution, reading pace over time, and a full sortable table.
 
 ## Features
 
-- **Everyone's books / just my books** toggle, plus a genre filter
+- **Reader** dropdown and **genre** filter right under the title (works on mobile too)
 - **Stats row**: books read this year, most-read author, total entries
-- **Reader of the month**: whoever logged the most books last calendar month,
-  with covers of what they read (hidden when filtering to just your own books)
-- **Top 5 most read books**: ranked by how many people logged them, with
-  covers and average rating (also hidden in "just my books" view)
-- **Top 5 rated books**: ranked by average rating, with covers
-- **Currently reading**: covers for whatever's in progress right now
-- **Genre breakdown** (pie chart), **rating distribution** (histogram),
-  **reading pace over time** (line chart)
-- **Longest review award**, with a "read full review" expander so long
-  reviews don't take over the page
-- Full entries table
+- **Books** tab:
+  - **Top 5 rated books**: ranked by average rating, with covers
+  - **Reader of the month**: whoever logged the most books last calendar month,
+    with covers of what they read (only shown for "Everyone")
+  - **Top 5 most read books**: ranked by how many people logged them, with
+    covers and average rating (only shown for "Everyone")
+  - **Recently read**: the 5 most recently finished books
+  - **Current reads**: covers for whatever's in progress right now
+- **Stats** tab: **genre breakdown** (pie chart), **rating distribution**
+  (histogram), **reading pace over time** (line chart)
+- Click any book title to open a popup with every reader's rating and review
 
 ## Project structure
 
@@ -109,8 +109,11 @@ GOOGLE_BOOKS_API_KEY=your_google_books_api_key_here
 
 `GOOGLE_BOOKS_API_KEY` is optional but strongly recommended (see step 3).
 
-If your Notion property names differ from the defaults, or you want to
-change whose entries the "just my books" filter shows, edit `config.py`:
+The dashboard title defaults to "The Shared Shelf". To change it, set
+`APP_TITLE` in `.env` (or in your Streamlit Cloud secrets), e.g.
+`APP_TITLE=Our Library`.
+
+If your Notion property names differ from the defaults, edit `config.py`:
 
 ```python
 PROPERTY_MAP = {
@@ -123,8 +126,6 @@ PROPERTY_MAP = {
     "status": "Status",
     "review": "Review",
 }
-
-MY_NAME = "bri"  # must match how your name appears in the Reviewer property
 ```
 
 ## 6. Run it
