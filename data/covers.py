@@ -1,5 +1,7 @@
 import logging
+import re
 import time
+from difflib import SequenceMatcher
 
 import requests
 import streamlit as st
@@ -25,7 +27,7 @@ def _search_google_books(query):
     429s even under light use. If GOOGLE_BOOKS_API_KEY is set, requests use that
     key's own quota instead of the shared anonymous pool, which is the real fix.
     """
-    params = {"q": query, "maxResults": 1, "country": "US"}
+    params = {"q": query, "maxResults": 10, "country": "US"}
     if GOOGLE_BOOKS_API_KEY:
         params["key"] = GOOGLE_BOOKS_API_KEY
 
@@ -54,6 +56,21 @@ def _search_google_books(query):
     return None, last_error
 
 
+MAX_COVER_SCORE = 10
+
+
+def _same_author(ours, theirs):
+    """Compare surnames loosely so "JRR Tolkein" still matches "J. R. R. Tolkien"."""
+    ours, theirs = _normalize(ours).split(), _normalize(theirs).split()
+    if not ours or not theirs:
+        return False
+    return SequenceMatcher(None, ours[-1], theirs[-1]).ratio() >= 0.8 or "".join(ours) == "".join(theirs)
+
+
+def _normalize(text):
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
 def get_cover_url(title, author):
     """Look up a book cover thumbnail via the Google Books API. Returns None if not found."""
     logger.warning("get_cover_url called | title=%r | author=%r", title, author)
@@ -61,22 +78,27 @@ def get_cover_url(title, author):
     if not title:
         return None
 
-    def _extract_cover(items):
-        if not items:
-            return None
-        image_links = items[0].get("volumeInfo", {}).get("imageLinks", {})
+    stripped_title = title.split("(")[0].strip()
+    wanted_titles = {_normalize(title), _normalize(stripped_title)}
+
+    def _cover(item):
+        image_links = item.get("volumeInfo", {}).get("imageLinks", {})
         url = image_links.get("thumbnail") or image_links.get("smallThumbnail")
         return url.replace("http://", "https://") if url else None
 
     # Build query attempts in order of specificity: full title+author, then a
     # de-parenthesized title (e.g. "(Xenogenesis Book 1)" often hurts matching),
     # then title-only in case author formatting doesn't match Google's records.
-    stripped_title = title.split("(")[0].strip()
-    queries = [f'intitle:"{title}"' + (f' inauthor:"{author}"' if author else "")]
+    by_author = f' inauthor:"{author}"' if author else ""
+    queries = [f'intitle:"{title}"{by_author}']
     if stripped_title and stripped_title != title:
-        queries.append(f'intitle:"{stripped_title}"' + (f' inauthor:"{author}"' if author else ""))
+        queries.append(f'intitle:"{stripped_title}"{by_author}')
     queries.append(f'intitle:"{stripped_title or title}"')
- 
+
+    # Google's top hit is often a sequel ("Legendary: A Caraval Novel"), box
+    # set, translation, or a different author's book with the same title, so
+    # score every result instead of trusting the first one.
+    best_cover, best_score = None, 0
     for query in queries:
         items, error = _search_google_books(query)
         if error:
@@ -85,8 +107,24 @@ def get_cover_url(title, author):
             if "429" in error:
                 break
             continue
-        cover = _extract_cover(items)
-        if cover:
-            return cover
- 
-    return None
+        for item in items or []:
+            cover = _cover(item)
+            info = item.get("volumeInfo", {})
+            authors = info.get("authors") or []
+            if not cover or (author and not any(_same_author(author, a) for a in authors)):
+                continue
+            item_title = _normalize(re.split(r"[(:]", info.get("title") or "")[0])
+            has_isbn = any(i.get("type", "").startswith("ISBN") for i in info.get("industryIdentifiers", []))
+            score = (
+                4 * bool(authors)
+                + 3 * (item_title in wanted_titles)
+                + (info.get("language") == "en")
+                + has_isbn
+                + 1  # any cover beats none
+            )
+            if score > best_score:
+                best_cover, best_score = cover, score
+            if score == MAX_COVER_SCORE:
+                return cover
+
+    return best_cover

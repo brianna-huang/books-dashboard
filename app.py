@@ -158,7 +158,9 @@ with books_tab:
             top_books,
             "top-rated",
             lambda row: [
-                f"⭐ {row['avg_rating']:.1f} "
+                f"⭐ {row['avg_rating']:.1f}"
+                if selected_reviewer != "Everyone"
+                else f"⭐ {row['avg_rating']:.1f} "
                 f"({int(row['num_ratings'])} rating{'s' if row['num_ratings'] != 1 else ''})"
             ],
         )
@@ -213,8 +215,9 @@ with books_tab:
                 most_read_books,
                 "most-read",
                 lambda row: [
-                    f"👥 read by {int(row['num_reads'])} {'people' if row['num_reads'] != 1 else 'person'}",
-                    f"⭐ {row['avg_rating']:.1f} avg" if pd.notna(row["avg_rating"]) else None,
+                    f"⭐ {row['avg_rating']:.1f} ({int(row['num_reads'])})"
+                    if pd.notna(row["avg_rating"])
+                    else f"⭐ – ({int(row['num_reads'])})"
                 ],
             )
 
@@ -249,7 +252,11 @@ with books_tab:
     if current_df.empty:
         st.write("No current reads logged yet.")
     else:
-        render_book_row(current_df, "current", lambda row: [f"{row['reviewer']} is reading"])
+        render_book_row(
+            current_df,
+            "current",
+            (lambda row: [f"{row['reviewer']} is reading"]) if selected_reviewer == "Everyone" else None,
+        )
 
 with stats_tab:
     # ---- Genre breakdown ----
