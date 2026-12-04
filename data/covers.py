@@ -115,11 +115,16 @@ def get_cover_url(title, author):
             authors = info.get("authors") or []
             if not cover or (author and not any(_same_author(author, a) for a in authors)):
                 continue
-            item_title = _normalize(re.split(r"[(:]", info.get("title") or "")[0])
+            # "Title: Subtitle" counts as a near match so graphic novels and
+            # special editions can't beat an exact title.
+            full_title = (info.get("title") or "").split("(")[0]
+            title_score = 3 if _normalize(full_title) in wanted_titles else 2 * (
+                _normalize(full_title.split(":")[0]) in wanted_titles
+            )
             has_isbn = any(i.get("type", "").startswith("ISBN") for i in info.get("industryIdentifiers", []))
             score = (
                 4 * bool(authors)
-                + 3 * (item_title in wanted_titles)
+                + title_score
                 + (info.get("language") == "en")
                 + has_isbn
                 + 1  # any cover beats none
