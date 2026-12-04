@@ -77,6 +77,8 @@ def get_cover_url(title, author):
 
     if not title:
         return None
+    if not isinstance(author, str):
+        author = ""
 
     stripped_title = title.split("(")[0].strip()
     wanted_titles = {_normalize(title), _normalize(stripped_title)}
